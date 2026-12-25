@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { PiSun, PiMoon } from 'react-icons/pi';
+import { PiSun, PiMoon, PiFlame } from 'react-icons/pi';
 import { TbSunMoon } from 'react-icons/tb';
 import { MdOutlineSensors } from 'react-icons/md';
 import { useEnv } from '@/context/EnvContext';
@@ -38,7 +38,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
   const _ = useTranslation();
   const { envConfig, appService } = useEnv();
   const { settings } = useSettingsStore();
-  const { getScreenBrightness, setScreenBrightness } = useDeviceControlStore();
+  const { getScreenBrightness, setScreenBrightness, screenWarmth, setScreenWarmth } =
+    useDeviceControlStore();
   const { themeMode, themeColor, isDarkMode, setThemeMode, setThemeColor } = useThemeStore();
 
   const customThemes = settings.globalReadSettings?.customThemes;
@@ -51,6 +52,14 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
   const [screenBrightnessValue, setScreenBrightnessValue] = useState(
     settings.screenBrightness >= 0 ? settings.screenBrightness : SCREEN_BRIGHTNESS_LIMITS.DEFAULT,
   );
+  const [screenWarmthValue, setScreenWarmthValue] = useState(
+    screenWarmth ?? settings.screenWarmth ?? 0,
+  );
+
+  useEffect(() => {
+    if (actionTab !== 'color') return;
+    setScreenWarmthValue(Math.round(screenWarmth ?? settings.screenWarmth ?? 0));
+  }, [actionTab, screenWarmth, settings.screenWarmth]);
 
   useEffect(() => {
     if (!appService?.isMobileApp) return;
@@ -83,6 +92,23 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
       debouncedSetScreenBrightness(value);
     },
     [appService, debouncedSetScreenBrightness],
+  );
+
+  const debouncedSaveScreenWarmth = useMemo(
+    () =>
+      debounce((value: number) => {
+        saveSysSettings(envConfig, 'screenWarmth', Math.round(value));
+      }, 100),
+    [envConfig],
+  );
+
+  const handleScreenWarmthChange = useCallback(
+    (value: number) => {
+      setScreenWarmthValue(value);
+      setScreenWarmth(value);
+      debouncedSaveScreenWarmth(value);
+    },
+    [setScreenWarmth, debouncedSaveScreenWarmth],
   );
 
   const cycleThemeMode = () => {
@@ -136,6 +162,19 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({
             const value = Math.pow(normalized, 2) * max;
             return Math.max(min, Math.min(max, value));
           }}
+        />
+      )}
+
+      {appService?.isMobileApp && (
+        <Slider
+          label={_('Screen Warmth')}
+          initialValue={screenWarmthValue}
+          bubbleLabel={`${Math.round(screenWarmthValue)}%`}
+          minIcon={<PiFlame size={16} />}
+          maxIcon={<PiFlame size={24} />}
+          onChange={handleScreenWarmthChange}
+          min={0}
+          max={100}
         />
       )}
 

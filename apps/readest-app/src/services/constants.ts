@@ -286,6 +286,8 @@ export const DEFAULT_SYSTEM_SETTINGS: Partial<SystemSettings> = {
   screenBrightness: -1, // -1~100, -1 for system default
   autoScreenBrightness: true,
   swipeBrightnessGesture: true,
+  screenWarmth: 0, // 0~100, 0 for no warm tint
+  swipeWarmthGesture: true,
   hardwarePageTurner: {
     enabled: false,
     bindings: {

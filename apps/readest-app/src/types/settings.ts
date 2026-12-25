@@ -654,6 +654,8 @@ export interface SystemSettings {
   screenBrightness: number;
   autoScreenBrightness: boolean;
   swipeBrightnessGesture: boolean;
+  screenWarmth: number;
+  swipeWarmthGesture: boolean;
   hardwarePageTurner: HardwarePageTurnerSettings;
   /**
    * Replay a connected controller's buttons and sticks as key events in the

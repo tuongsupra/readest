@@ -107,6 +107,9 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
   const [swipeBrightnessGesture, setSwipeBrightnessGesture] = useState(
     settings.swipeBrightnessGesture,
   );
+  const [swipeWarmthGesture, setSwipeWarmthGesture] = useState(
+    settings.swipeWarmthGesture ?? true,
+  );
   const [screenOrientation, setScreenOrientation] = useState(viewSettings.screenOrientation);
   const [screenWakeLock, setScreenWakeLock] = useState(settings.screenWakeLock);
   const [autohideCursor, setAutohideCursor] = useState(settings.autohideCursor);
@@ -470,6 +473,12 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
     saveSysSettings(envConfig, 'swipeBrightnessGesture', swipeBrightnessGesture);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swipeBrightnessGesture]);
+
+  useEffect(() => {
+    if (swipeWarmthGesture === (settings.swipeWarmthGesture ?? true)) return;
+    saveSysSettings(envConfig, 'swipeWarmthGesture', swipeWarmthGesture);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swipeWarmthGesture]);
 
   useEffect(() => {
     saveViewSettings(envConfig, bookKey, 'screenOrientation', screenOrientation, false, false);
@@ -913,6 +922,15 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
             checked={swipeBrightnessGesture}
             onChange={() => setSwipeBrightnessGesture(!swipeBrightnessGesture)}
             data-setting-id='settings.control.swipeBrightnessGesture'
+          />
+        )}
+        {appService?.isMobileApp && (
+          <SettingsSwitchRow
+            label={_('Swipe for Warmth')}
+            description={_('Slide along the right edge')}
+            checked={swipeWarmthGesture}
+            onChange={() => setSwipeWarmthGesture(!swipeWarmthGesture)}
+            data-setting-id='settings.control.swipeWarmthGesture'
           />
         )}
         <SettingsSwitchRow

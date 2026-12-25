@@ -22,10 +22,12 @@ import { useParallelViewStore } from '@/store/parallelViewStore';
 import { useMouseEvent, useTouchEvent, useOpenMediaEvent } from '../hooks/useIframeEvents';
 import { useCapturedTurn, applyPageTurnAttributes } from '../hooks/useCapturedTurn';
 import { useBrightnessGesture } from '../hooks/useBrightnessGesture';
+import { useWarmthGesture } from '../hooks/useWarmthGesture';
 import { registerBookmarkPullDoc } from '../utils/bookmarkPullGesture';
 import { claimScrolledBook } from '../utils/scrolledSwipe';
 import { captureImageRenderStyle, type ImageRenderStyle } from '../utils/imageRenderStyle';
 import BrightnessOverlay from './BrightnessOverlay';
+import WarmthOverlay from './WarmthOverlay';
 import { usePagination, viewPagination } from '../hooks/usePagination';
 import { useFoliateEvents } from '../hooks/useFoliateEvents';
 import { useFormFields } from '../hooks/useFormFields';
@@ -270,6 +272,11 @@ const FoliateViewer: React.FC<{
     bookKey,
     autoScroll.wipeCopyRef,
   );
+  const {
+    registerWarmthListeners,
+    overlayVisible: warmthOverlayVisible,
+    overlayLevel: warmthOverlayLevel,
+  } = useWarmthGesture(bookKey, autoScroll.active, autoScroll.wipeCopyRef);
 
   useAutoFocus<HTMLDivElement>({ ref: containerRef });
 
@@ -846,6 +853,7 @@ const FoliateViewer: React.FC<{
         detail.doc.addEventListener('touchcancel', handleTouchCancel.bind(null, bookKey));
         if (detail.doc.defaultView) watchSwipes(detail.doc.defaultView, claimSwipe);
         registerBrightnessListeners(detail.doc);
+        registerWarmthListeners(detail.doc);
         registerSpeedListeners(detail.doc);
         registerBookmarkPullDoc(bookKey, detail.doc);
       }
@@ -1332,6 +1340,7 @@ const FoliateViewer: React.FC<{
         );
         // The edge swipes work over those pages too (#9042).
         registerBrightnessListeners(view.renderer);
+        registerWarmthListeners(view.renderer);
         registerSpeedListeners(view.renderer);
         view.renderer.setAttribute('zoom', viewSettings.zoomMode);
         view.renderer.setAttribute('scroll-zoom', viewSettings.scrolledZoomMode);
@@ -1934,6 +1943,7 @@ const FoliateViewer: React.FC<{
         />
       )}
       <BrightnessOverlay visible={overlayVisible} level={overlayLevel} />
+      <WarmthOverlay visible={warmthOverlayVisible} level={warmthOverlayLevel} />
       {autoScroll.active && (
         <AutoScrollSpeedOverlay visible={speedOverlayVisible} speed={autoScroll.speed} />
       )}

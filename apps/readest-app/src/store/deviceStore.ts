@@ -33,6 +33,8 @@ type DeviceControlState = {
   setScreenBrightness: (brightness: number, persist?: boolean) => Promise<void>;
   lastScreenBrightness: number | null; // 0.0 to 1.0, null once released
   syncScreenBrightness: () => Promise<void>;
+  screenWarmth: number | null; // 0 to 100 live override while dragging/adjusting
+  setScreenWarmth: (warmth: number | null) => void;
   acquireVolumeKeyInterception: () => void;
   releaseVolumeKeyInterception: () => void;
   acquireBackKeyInterception: () => void;
@@ -49,6 +51,7 @@ type DeviceControlState = {
 
 export const useDeviceControlStore = create<DeviceControlState>((set, get) => ({
   lastScreenBrightness: null,
+  screenWarmth: null,
   volumeKeysIntercepted: false,
   backKeyIntercepted: false,
   volumeKeysInterceptionCount: 0,
@@ -157,5 +160,9 @@ export const useDeviceControlStore = create<DeviceControlState>((set, get) => ({
   syncScreenBrightness: async () => {
     const { brightness } = await getScreenBrightness();
     set({ lastScreenBrightness: brightness >= 0 && brightness <= 1 ? brightness : null });
+  },
+
+  setScreenWarmth: (warmth: number | null) => {
+    set({ screenWarmth: warmth === null ? null : Math.max(0, Math.min(100, warmth)) });
   },
 }));
