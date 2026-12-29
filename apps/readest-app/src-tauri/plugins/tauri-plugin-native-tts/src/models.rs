@@ -218,6 +218,44 @@ pub struct PlayoutPositionResponse {
     pub received_bytes: Option<i64>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineTtsModelInfo {
+    pub id: String,
+    pub name: String,
+    pub lang: String,
+    pub size_bytes: u64,
+    pub installed: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineTtsListModelsResponse {
+    pub models: Vec<OfflineTtsModelInfo>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineTtsModelRequest {
+    pub model_id: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineTtsSynthesizeRequest {
+    pub model_id: String,
+    pub text: String,
+    #[serde(default)]
+    pub sid: i32,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflineTtsSynthesizeResponse {
+    pub audio_base64: String,
+    pub sample_rate: i32,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

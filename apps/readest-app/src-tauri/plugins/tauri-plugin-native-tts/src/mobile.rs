@@ -169,4 +169,31 @@ impl<R: Runtime> NativeTts<R> {
             .run_mobile_plugin("playout_position", ())
             .map_err(Into::into)
     }
+
+    pub fn offline_tts_list_models(&self) -> crate::Result<OfflineTtsListModelsResponse> {
+        self.0
+            .run_mobile_plugin("offline_tts_list_models", ())
+            .map_err(Into::into)
+    }
+
+    pub fn offline_tts_download_model(&self, payload: OfflineTtsModelRequest) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin("offline_tts_download_model", payload)
+            .map_err(Into::into)
+    }
+
+    pub fn offline_tts_delete_model(&self, payload: OfflineTtsModelRequest) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin("offline_tts_delete_model", payload)
+            .map_err(Into::into)
+    }
+
+    pub fn offline_tts_synthesize(
+        &self,
+        payload: OfflineTtsSynthesizeRequest,
+    ) -> crate::Result<OfflineTtsSynthesizeResponse> {
+        self.0
+            .run_mobile_plugin("offline_tts_synthesize", payload)
+            .map_err(Into::into)
+    }
 }

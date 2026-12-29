@@ -205,6 +205,37 @@ pub(crate) async fn playout_position<R: Runtime>(
     app.native_tts().playout_position()
 }
 
+#[command]
+pub(crate) async fn offline_tts_list_models<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<OfflineTtsListModelsResponse> {
+    app.native_tts().offline_tts_list_models()
+}
+
+#[command]
+pub(crate) async fn offline_tts_download_model<R: Runtime>(
+    app: AppHandle<R>,
+    payload: OfflineTtsModelRequest,
+) -> Result<()> {
+    app.native_tts().offline_tts_download_model(payload)
+}
+
+#[command]
+pub(crate) async fn offline_tts_delete_model<R: Runtime>(
+    app: AppHandle<R>,
+    payload: OfflineTtsModelRequest,
+) -> Result<()> {
+    app.native_tts().offline_tts_delete_model(payload)
+}
+
+#[command]
+pub(crate) async fn offline_tts_synthesize<R: Runtime>(
+    app: AppHandle<R>,
+    payload: OfflineTtsSynthesizeRequest,
+) -> Result<OfflineTtsSynthesizeResponse> {
+    app.native_tts().offline_tts_synthesize(payload)
+}
+
 // Desktop only: on mobile the native plugin owns listener registration, and a
 // Rust handler for these would shadow it.
 #[cfg(desktop)]

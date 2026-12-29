@@ -30,6 +30,7 @@ import {
   SettingsSwitchRow,
 } from './primitives';
 import CustomTTSServices from './CustomTTSServices';
+import OfflineTTSModels from './OfflineTTSModels';
 import TTSVoicesPage from './TTSVoicesPage';
 import TTSHighlightStyleEditor, { TTSHighlightStyle } from './theme/TTSHighlightStyleEditor';
 
@@ -46,6 +47,7 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
   const { token, user } = useAuth();
   const hasPremium = isCustomTTSAllowed(token);
   const [showCustomServices, setShowCustomServices] = useState(false);
+  const [showOfflineModels, setShowOfflineModels] = useState(false);
   const [returnTo, setReturnTo] = useState(() => returnToVoices);
   const [showVoices, setShowVoices] = useState(returnTo !== null);
   // Spent on this mount: a later open of Settings starts on this panel again.
@@ -260,6 +262,14 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
     );
   }
 
+  if (showOfflineModels) {
+    return (
+      <div className='w-full'>
+        <OfflineTTSModels onBack={() => setShowOfflineModels(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className='my-4 w-full space-y-6'>
       <BoxedList title={_('Voices')} cardClassName='overflow-hidden'>
@@ -269,6 +279,14 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
           onClick={() => setShowVoices(true)}
           data-setting-id='settings.tts.voices'
         />
+        {appService?.isAndroidApp && (
+          <NavigationRow
+            title={_('Offline AI Voices')}
+            status={_('Download Piper VITS voices for 100% offline reading')}
+            onClick={() => setShowOfflineModels(true)}
+            data-setting-id='settings.tts.offlineVoices'
+          />
+        )}
         <NavigationRow
           title={_('Custom TTS Services')}
           status={_('Use your own OpenAI-compatible speech service')}

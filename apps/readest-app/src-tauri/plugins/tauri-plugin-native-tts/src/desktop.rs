@@ -218,4 +218,29 @@ impl<R: Runtime> NativeTts<R> {
             Err(crate::Error::UnsupportedPlatformError)
         }
     }
+
+    pub fn offline_tts_list_models(&self) -> crate::Result<OfflineTtsListModelsResponse> {
+        Ok(OfflineTtsListModelsResponse { models: Vec::new() })
+    }
+
+    pub fn offline_tts_download_model(
+        &self,
+        _payload: OfflineTtsModelRequest,
+    ) -> crate::Result<()> {
+        Err(crate::Error::UnsupportedPlatformError)
+    }
+
+    pub fn offline_tts_delete_model(
+        &self,
+        _payload: OfflineTtsModelRequest,
+    ) -> crate::Result<()> {
+        Err(crate::Error::UnsupportedPlatformError)
+    }
+
+    pub fn offline_tts_synthesize(
+        &self,
+        _payload: OfflineTtsSynthesizeRequest,
+    ) -> crate::Result<OfflineTtsSynthesizeResponse> {
+        Err(crate::Error::UnsupportedPlatformError)
+    }
 }

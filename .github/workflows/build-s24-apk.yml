@@ -72,6 +72,11 @@ jobs:
           pnpm tauri icon ../../data/icons/readest-book.png
           git checkout .
 
+          mkdir -p src-tauri/plugins/tauri-plugin-native-tts/android/libs
+          curl -fSL \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.40/sherpa-onnx-static-link-onnxruntime-1.12.40.aar" \
+            -o src-tauri/plugins/tauri-plugin-native-tts/android/libs/sherpa-onnx.aar
+
           pushd src-tauri/gen/android
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/keystore.jks" \
             -alias readest-custom -keyalg RSA -keysize 2048 -validity 10000 \

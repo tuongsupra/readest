@@ -88,6 +88,18 @@ class SetVoiceArgs(
 )
 
 @InvokeArg
+class OfflineTtsModelArgs(
+    val modelId: String = ""
+)
+
+@InvokeArg
+class OfflineTtsSynthesizeArgs(
+    val modelId: String = "",
+    val text: String = "",
+    val sid: Int = 0
+)
+
+@InvokeArg
 class UpdateMediaSessionMetadataArgs {
   var sessionId: String? = null
   var title: String? = null
@@ -166,6 +178,9 @@ class NativeTTSPlugin(private val activity: Activity) : Plugin(activity) {
     private var currentRate = AtomicReference<Float>(1.0f)
     // null = never set by the app, so the engine keeps the user's system default pitch
     private var currentPitch = AtomicReference<Float?>(null)
+    private val offlineTtsManager: OfflineTtsManager by lazy {
+        OfflineTtsManager(activity.applicationContext)
+    }
     
     // Continuous local-file playback for EPUB Media Overlays and paired
     // audiobooks. The WebView cannot expose Android app-private files as a
@@ -1062,6 +1077,7 @@ class NativeTTSPlugin(private val activity: Activity) : Plugin(activity) {
             eventChannels.values.forEach { it.close() }
             speakingJobs.clear()
             eventChannels.clear()
+            offlineTtsManager.unload()
 
             Log.d(TAG, "TTS engine shut down due to idle timeout")
         } catch (e: Exception) {
@@ -1087,10 +1103,98 @@ class NativeTTSPlugin(private val activity: Activity) : Plugin(activity) {
             MediaPlaybackService.playoutControl = null
             playoutPlayer?.release()
             playoutPlayer = null
+            offlineTtsManager.unload()
 
             Log.d(TAG, "Plugin destroyed successfully")
         } catch (e: Exception) {
             Log.e(TAG, "Error during plugin destruction", e)
+        }
+    }
+
+    @Command
+    fun offline_tts_list_models(invoke: Invoke) {
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                val models = offlineTtsManager.listModels()
+                val array = JSONArray()
+                for (m in models) {
+                    array.put(JSONObject().apply {
+                        put("id", m.id)
+                        put("name", m.name)
+                        put("lang", m.lang)
+                        put("sizeBytes", m.sizeBytes)
+                        put("installed", m.installed)
+                    })
+                }
+                invoke.resolve(JSObject().apply { put("models", array) })
+            } catch (e: Exception) {
+                invoke.reject("Failed to list offline TTS models: ${e.message}")
+            }
+        }
+    }
+
+    @Command
+    fun offline_tts_download_model(invoke: Invoke) {
+        val args = invoke.parseArgs(OfflineTtsModelArgs::class.java)
+        if (args.modelId.isBlank()) {
+            invoke.reject("modelId is required")
+            return
+        }
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                offlineTtsManager.downloadModel(args.modelId) { percent ->
+                    trigger("offline_tts_download_progress", JSObject().apply {
+                        put("modelId", args.modelId)
+                        put("percent", percent)
+                    })
+                }
+                invoke.resolve()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to download offline TTS model ${args.modelId}", e)
+                invoke.reject("Failed to download model: ${e.message}")
+            }
+        }
+    }
+
+    @Command
+    fun offline_tts_delete_model(invoke: Invoke) {
+        val args = invoke.parseArgs(OfflineTtsModelArgs::class.java)
+        if (args.modelId.isBlank()) {
+            invoke.reject("modelId is required")
+            return
+        }
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                offlineTtsManager.deleteModel(args.modelId)
+                invoke.resolve()
+            } catch (e: Exception) {
+                invoke.reject("Failed to delete model: ${e.message}")
+            }
+        }
+    }
+
+    @Command
+    fun offline_tts_synthesize(invoke: Invoke) {
+        val args = invoke.parseArgs(OfflineTtsSynthesizeArgs::class.java)
+        if (args.modelId.isBlank() || args.text.isBlank()) {
+            invoke.reject("modelId and text are required")
+            return
+        }
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                val (audioBase64, sampleRate) = offlineTtsManager.synthesizeWavBase64(
+                    modelId = args.modelId,
+                    text = args.text,
+                    sid = args.sid,
+                )
+                invoke.resolve(JSObject().apply {
+                    put("audioBase64", audioBase64)
+                    put("sampleRate", sampleRate)
+                })
+            } catch (e: Exception) {
+                Log.e(TAG, "Offline TTS synthesis failed", e)
+                invoke.reject("Offline TTS synthesis failed: ${e.message}")
+            }
         }
     }
 }
