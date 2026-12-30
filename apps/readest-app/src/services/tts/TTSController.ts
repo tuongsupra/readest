@@ -750,16 +750,24 @@ export class TTSController extends EventTarget {
       ? withinEngineTimeout(this.ttsNativeClient.init(), false)
       : undefined;
     const webReady = withinEngineTimeout(this.ttsWebClient.init(), false);
-    if (await edgeReady) {
-      availableClients.push(this.ttsEdgeClient);
-    }
+    const edgeOk = await edgeReady;
+    const edgeOnline = edgeOk && this.ttsEdgeClient.online;
     const offlineOk = this.ttsOfflineClient ? await offlineReady : false;
     this.ttsOfflineVoices =
       this.ttsOfflineClient && offlineOk ? await this.ttsOfflineClient.getAllVoices() : [];
-    // When offline (Edge failed) and the user has downloaded at least one
-    // on-device AI voice, prioritize it ahead of system/web TTS so offline
-    // playback works immediately without manual switching.
-    if (this.ttsOfflineClient && offlineOk && this.ttsOfflineVoices.length > 0) {
+    const hasInstalledOfflineVoice =
+      !!this.ttsOfflineClient && offlineOk && this.ttsOfflineVoices.length > 0;
+
+    // When Edge is offline (cache-only or failed) and the user has installed
+    // on-device AI voices, place Offline AI first so offline playback works
+    // immediately instead of stalling on uncached Edge sentences.
+    if (!edgeOnline && hasInstalledOfflineVoice && this.ttsOfflineClient) {
+      availableClients.push(this.ttsOfflineClient);
+    }
+    if (edgeOk) {
+      availableClients.push(this.ttsEdgeClient);
+    }
+    if (edgeOnline && hasInstalledOfflineVoice && this.ttsOfflineClient) {
       availableClients.push(this.ttsOfflineClient);
     }
     if (this.ttsNativeClient && (await nativeReady)) {
@@ -787,7 +795,13 @@ export class TTSController extends EventTarget {
       const preferredClient = availableClients.find(
         (client) => client.name === preferredClientName,
       );
-      if (preferredClient) {
+      const isOnlineOnlyClientOffline =
+        !edgeOnline &&
+        hasInstalledOfflineVoice &&
+        (preferredClient === this.ttsEdgeClient ||
+          preferredClient === this.ttsReadestClient ||
+          preferredClient === this.ttsCustomClient);
+      if (preferredClient && !isOnlineOnlyClientOffline) {
         this.ttsClient = preferredClient;
       }
     }
@@ -3196,7 +3210,17 @@ export class TTSController extends EventTarget {
     // global one; the book's own narration wins over both.
     const preferred = TTSUtils.getPreferredClientForLang(lang);
     const languageClient = this.#availableClients.find((client) => client.name === preferred);
-    if (languageClient && !this.narrationActive) this.ttsClient = languageClient;
+    const hasInstalledOfflineVoice =
+      !!this.ttsOfflineClient?.initialized && this.ttsOfflineVoices.length > 0;
+    const skipOfflineOnlineClient =
+      !this.ttsEdgeClient.online &&
+      hasInstalledOfflineVoice &&
+      (languageClient === this.ttsEdgeClient ||
+        languageClient === this.ttsReadestClient ||
+        languageClient === this.ttsCustomClient);
+    if (languageClient && !this.narrationActive && !skipOfflineOnlineClient) {
+      this.ttsClient = languageClient;
+    }
     // Readest Voice is a remembered choice, never a default: for a book in a
     // language it has no voice for, the default engine reads instead, and the
     // choice stays remembered for books it can read.

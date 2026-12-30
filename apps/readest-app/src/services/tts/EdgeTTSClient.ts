@@ -17,6 +17,8 @@ export { DEFAULT_SENTENCE_GAP_SEC } from './BufferedTTSClient';
 
 export class EdgeTTSClient extends BufferedTTSClient {
   #edgeProvider: EdgeSpeechProvider;
+  /** True only when live Edge transport succeeded; false in cache-only offline mode. */
+  online = false;
 
   // `store` is the controller's shared per-book cache store (null: caching
   // off). Omitted, the client builds its own (standalone use and tests).
@@ -52,6 +54,7 @@ export class EdgeTTSClient extends BufferedTTSClient {
     // failure there means offline or Edge itself is down, so never fall back
     // to the proxy, which would fire cross-origin /api/tts/edge requests.
     if (await this.#edgeProvider.init('wss')) {
+      this.online = true;
       this.initialized = true;
       return true;
     }
@@ -60,6 +63,7 @@ export class EdgeTTSClient extends BufferedTTSClient {
       this.controller?.isAuthenticated &&
       (await this.#edgeProvider.init('https'))
     ) {
+      this.online = true;
       this.initialized = true;
       return true;
     }
@@ -67,6 +71,7 @@ export class EdgeTTSClient extends BufferedTTSClient {
     // pre-downloaded book still plays (hits play, misses skip via the
     // provider's permanent error), so init as cache-only rather than fail —
     // and do NOT nag a signed-out user with a warm cache to sign in.
+    this.online = false;
     if (this.provider instanceof CachingProvider) {
       this.initialized = true;
       return true;

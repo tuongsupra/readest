@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { MdArrowBack, MdCheckCircle, MdDeleteOutline, MdDownload } from 'react-icons/md';
+import { MdArrowBack, MdCheckCircle, MdDeleteOutline, MdDownload, MdPlayArrow } from 'react-icons/md';
 import { useTranslation } from '@/hooks/useTranslation';
 import {
   deleteOfflineTTSModel,
   downloadOfflineTTSModel,
   listenOfflineTTSDownloadProgress,
   listOfflineTTSModels,
+  OfflineSpeechProvider,
   type OfflineTTSModelInfo,
 } from '@/services/tts/providers/offline';
 import { BoxedList } from './primitives';
@@ -21,6 +22,7 @@ const OfflineTTSModels: React.FC<OfflineTTSModelsProps> = ({ onBack }) => {
   const [models, setModels] = useState<OfflineTTSModelInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +93,32 @@ const OfflineTTSModels: React.FC<OfflineTTSModelsProps> = ({ onBack }) => {
     }
   };
 
+  const handleTest = async (model: OfflineTTSModelInfo) => {
+    if (downloadingId || testingId) return;
+    setError(null);
+    setTestingId(model.id);
+    try {
+      const sample = model.lang.startsWith('vi')
+        ? 'Xin chào, đây là giọng đọc ngoại tuyến trên thiết bị của bạn.'
+        : 'Hello, this is your offline voice running on your device.';
+      const provider = new OfflineSpeechProvider(true);
+      const { audio } = await provider.synthesize(
+        { lang: model.lang, text: sample, voice: model.id, pitch: 1 },
+        new AbortController().signal,
+      );
+      const blob = new Blob([audio], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const el = new Audio(url);
+      el.onended = () => URL.revokeObjectURL(url);
+      el.onerror = () => URL.revokeObjectURL(url);
+      await el.play();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTestingId(null);
+    }
+  };
+
   return (
     <div className='my-4 w-full space-y-4'>
       <div className='flex items-center gap-2'>
@@ -147,15 +175,26 @@ const OfflineTTSModels: React.FC<OfflineTTSModelsProps> = ({ onBack }) => {
                   </div>
 
                   {model.installed ? (
-                    <button
-                      type='button'
-                      disabled={!!downloadingId}
-                      onClick={() => handleDelete(model.id)}
-                      className='btn btn-ghost btn-sm text-error shrink-0'
-                      aria-label={_('Delete')}
-                    >
-                      <MdDeleteOutline size={20} />
-                    </button>
+                    <div className='flex shrink-0 items-center gap-1'>
+                      <button
+                        type='button'
+                        disabled={!!downloadingId || !!testingId}
+                        onClick={() => handleTest(model)}
+                        className='btn btn-ghost btn-sm text-primary'
+                        aria-label={_('Preview')}
+                      >
+                        <MdPlayArrow size={20} />
+                      </button>
+                      <button
+                        type='button'
+                        disabled={!!downloadingId || !!testingId}
+                        onClick={() => handleDelete(model.id)}
+                        className='btn btn-ghost btn-sm text-error'
+                        aria-label={_('Delete')}
+                      >
+                        <MdDeleteOutline size={20} />
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type='button'
