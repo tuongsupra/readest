@@ -753,6 +753,15 @@ export class TTSController extends EventTarget {
     if (await edgeReady) {
       availableClients.push(this.ttsEdgeClient);
     }
+    const offlineOk = this.ttsOfflineClient ? await offlineReady : false;
+    this.ttsOfflineVoices =
+      this.ttsOfflineClient && offlineOk ? await this.ttsOfflineClient.getAllVoices() : [];
+    // When offline (Edge failed) and the user has downloaded at least one
+    // on-device AI voice, prioritize it ahead of system/web TTS so offline
+    // playback works immediately without manual switching.
+    if (this.ttsOfflineClient && offlineOk && this.ttsOfflineVoices.length > 0) {
+      availableClients.push(this.ttsOfflineClient);
+    }
     if (this.ttsNativeClient && (await nativeReady)) {
       availableClients.push(this.ttsNativeClient);
       this.ttsNativeVoices = await withinEngineTimeout(this.ttsNativeClient.getAllVoices(), []);
@@ -769,8 +778,7 @@ export class TTSController extends EventTarget {
     if (customOk) {
       availableClients.push(this.ttsCustomClient);
     }
-    const offlineOk = this.ttsOfflineClient ? await offlineReady : false;
-    if (this.ttsOfflineClient && offlineOk) {
+    if (this.ttsOfflineClient && offlineOk && this.ttsOfflineVoices.length === 0) {
       availableClients.push(this.ttsOfflineClient);
     }
     this.ttsClient = availableClients[0] || this.ttsWebClient;
@@ -789,13 +797,11 @@ export class TTSController extends EventTarget {
       this.ttsEdgeVoices,
       this.ttsReadestVoices,
       this.ttsCustomVoices,
-      this.ttsOfflineVoices,
     ] = await Promise.all([
       withinEngineTimeout(this.ttsWebClient.getAllVoices(), []),
       withinEngineTimeout(this.ttsEdgeClient.getAllVoices(), []),
       readestOk ? withinEngineTimeout(this.ttsReadestClient.getAllVoices(), []) : [],
       customOk ? this.ttsCustomClient.getAllVoices() : [],
-      this.ttsOfflineClient && offlineOk ? this.ttsOfflineClient.getAllVoices() : [],
     ]);
 
     // A book that ships its own narration should be read by its narrator, not
@@ -3210,7 +3216,11 @@ export class TTSController extends EventTarget {
         this.ttsClient === this.ttsOfflineClient &&
         !speaks(this.ttsOfflineVoices))
     ) {
-      this.ttsClient = this.ttsEdgeClient.initialized ? this.ttsEdgeClient : this.ttsWebClient;
+      this.ttsClient = this.ttsEdgeClient.initialized
+        ? this.ttsEdgeClient
+        : this.ttsOfflineClient?.initialized && this.ttsOfflineVoices.length > 0
+          ? this.ttsOfflineClient
+          : this.ttsWebClient;
     }
     this.setPrimaryLang(lang);
   }

@@ -1,5 +1,5 @@
 import { addPluginListener, invoke, type PluginListener } from '@tauri-apps/api/core';
-import type { TTSVoice } from '../types';
+import { MULTILINGUAL_LANG, type TTSVoice, type TTSVoicesGroup } from '../types';
 import {
   type SpeechProvider,
   SpeechSynthesisPermanentError,
@@ -94,12 +94,25 @@ export class OfflineSpeechProvider implements SpeechProvider {
         .map((m) => ({
           id: m.id,
           name: m.name,
-          lang: m.lang,
+          // Exposed as multilingual so installed offline voices remain selectable
+          // and never get dropped on books with missing or mismatched OPF language tags.
+          lang: MULTILINGUAL_LANG,
           disabled: false,
         }));
     } catch {
       return [];
     }
+  }
+
+  groupVoices(voices: TTSVoice[]): Omit<TTSVoicesGroup, 'engine' | 'disabled'>[] {
+    if (voices.length === 0) return [];
+    return [
+      {
+        id: this.id,
+        name: this.label,
+        voices,
+      },
+    ];
   }
 
   async synthesize(

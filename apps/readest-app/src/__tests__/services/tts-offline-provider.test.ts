@@ -13,6 +13,7 @@ import {
   OFFLINE_TTS_PROVIDER_ID,
 } from '@/services/tts/providers/offline';
 import { SpeechSynthesisPermanentError } from '@/services/tts/providers/types';
+import { MULTILINGUAL_LANG } from '@/services/tts/types';
 
 describe('OfflineSpeechProvider', () => {
   beforeEach(() => {
@@ -54,8 +55,15 @@ describe('OfflineSpeechProvider', () => {
       {
         id: 'vits-piper-vi_VN-vais1000-medium-int8',
         name: 'Tiếng Việt · Vais1000 (Nhẹ)',
-        lang: 'vi-VN',
+        lang: MULTILINGUAL_LANG,
         disabled: false,
+      },
+    ]);
+    expect(provider.groupVoices(voices)).toEqual([
+      {
+        id: OFFLINE_TTS_PROVIDER_ID,
+        name: 'Offline AI',
+        voices,
       },
     ]);
   });

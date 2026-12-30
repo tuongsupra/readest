@@ -281,7 +281,7 @@ export const DEFAULT_SYSTEM_SETTINGS: Partial<SystemSettings> = {
   alwaysShowStatusBar: false,
   autoCheckUpdates: true,
   updateChannel: 'stable',
-  screenWakeLock: false,
+  screenWakeLock: true,
   autohideCursor: true,
   screenBrightness: -1, // -1~100, -1 for system default
   autoScreenBrightness: true,
@@ -600,7 +600,7 @@ export const DEFAULT_VIEW_CONFIG: ViewConfig = {
 
   animated: false,
   pageTurnStyle: 'push',
-  isEink: false,
+  isEink: true,
   isColorEink: false,
   einkAutoRefreshInterval: 0,
 
